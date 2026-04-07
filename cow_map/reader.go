@@ -12,10 +12,7 @@ func (cow *copyOnWriteMap[K, V]) spawnReader(
     go func() {
         for input := range requestsRx {
             key, valueTx, successTx := input.Key, input.ValueTx, input.SuccessTx
-            v, ok := cow.map1[key]
-            if !cow.using1 {
-                v, ok = cow.map2[key]
-            }
+            v, ok := (*cow.mapPtr.Load())[key]
             valueTx <- v
             successTx <- ok
         }
