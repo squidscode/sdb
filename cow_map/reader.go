@@ -6,18 +6,18 @@ type ReadRequest[K comparable, V comparable] struct {
     SuccessTx chan<- bool;
 }
 
-func (cow *copy_on_write_map[K, V]) spawn_reader(
-    requests_rx <-chan ReadRequest[K, V],
+func (cow *copyOnWriteMap[K, V]) spawnReader(
+    requestsRx <-chan ReadRequest[K, V],
 ) {
     go func() {
-        for input := range requests_rx {
-            key, value_tx, success_tx := input.Key, input.ValueTx, input.SuccessTx
+        for input := range requestsRx {
+            key, valueTx, successTx := input.Key, input.ValueTx, input.SuccessTx
             v, ok := cow.map1[key]
-            if !cow.using_1 {
+            if !cow.using1 {
                 v, ok = cow.map2[key]
             }
-            value_tx <- v
-            success_tx <- ok
+            valueTx <- v
+            successTx <- ok
         }
     }()
 }

@@ -2,11 +2,11 @@ package cow_map
 
 import "sync/atomic"
 
-type copy_on_write_map[K comparable, V comparable] struct {
-    map_ptr atomic.Pointer[map[K]V];
+type copyOnWriteMap[K comparable, V comparable] struct {
+    mapPtr atomic.Pointer[map[K]V];
     map1 map[K]V;
     map2 map[K]V;
-    using_1 bool;
+    using1 bool;
 }
 
 func New[K comparable, V comparable](writer_buffer int, n_readers int) (
@@ -15,22 +15,22 @@ func New[K comparable, V comparable](writer_buffer int, n_readers int) (
 ) {
     map1 := make(map[K]V)
     map2 := make(map[K]V)
-    cow := copy_on_write_map[K, V]{
-        map_ptr: atomic.Pointer[map[K]V]{},
+    cow := copyOnWriteMap[K, V]{
+        mapPtr: atomic.Pointer[map[K]V]{},
         map1: map1,
         map2: map2,
-        using_1: true,
+        using1: true,
     }
-    cow.map_ptr.Store(&cow.map1)
+    cow.mapPtr.Store(&cow.map1)
 
     // spawn a single writer
-    write_tx := cow.spawn_writer(writer_buffer)
+    writeTx := cow.spawnWriter(writer_buffer)
 
     // spawn readers
-    requests_channel := make(chan ReadRequest[K, V])
+    readChannel := make(chan ReadRequest[K, V])
     for range n_readers {
-        cow.spawn_reader(requests_channel)
+        cow.spawnReader(readChannel)
     }
 
-    return write_tx, requests_channel
+    return writeTx, readChannel
 }

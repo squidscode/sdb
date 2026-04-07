@@ -6,32 +6,32 @@ type WriteRequest[K comparable, V comparable] struct {
     SuccessTx chan<- bool
 }
 
-func (cow *copy_on_write_map[K, V]) spawn_writer(buffer_len int) chan<- WriteRequest[K, V] {
-    c := make(chan WriteRequest[K, V], buffer_len)
+func (cow *copyOnWriteMap[K, V]) spawnWriter(bufferLen int) chan<- WriteRequest[K, V] {
+    c := make(chan WriteRequest[K, V], bufferLen)
     go func() {
         for input := range c {
-            key, value, success_tx := input.Key, input.Value, input.SuccessTx
-            up_map := cow.map1
-            down_map := cow.map2
-            if !cow.using_1 {
-                up_map = cow.map2
-                down_map = cow.map1
+            key, value, successTx := input.Key, input.Value, input.SuccessTx
+            upMap := cow.map1
+            downMap := cow.map2
+            if !cow.using1 {
+                upMap = cow.map2
+                downMap = cow.map1
             }
 
-            for key, value := range up_map {
-                v, ok := down_map[key]
+            for key, value := range upMap {
+                v, ok := downMap[key]
                 if !ok || v != value {
-                    down_map[key] = up_map[key]
+                    downMap[key] = upMap[key]
                 }
             }
 
             // TODO: add a flush threshold to block n writers before the 
             //       swap step so that we can increase parallelism
-            down_map[key] = value
-            cow.map_ptr.Swap(&down_map)
-            cow.using_1 = !cow.using_1
+            downMap[key] = value
+            cow.mapPtr.Swap(&downMap)
+            cow.using1 = !cow.using1
 
-            success_tx <- true
+            successTx <- true
         }
     }()
     return c
